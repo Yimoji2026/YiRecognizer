@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>彝文字 手書き認識</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#151515">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --ink:#151515; --paper:#fff; --bg:#e9ebee; --red:#c8312b; --gold:#e3a92b; --mute:#6b7078; --line:#d3d6db;
+  --tone:#5ba4e6; --yi:'YiFont','Noto Sans Yi','Nuosu SIL','Microsoft Yi Baiti','Yi Baiti',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;overscroll-behavior:none}
+body{padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.04em}
+#status{font-size:12px;color:#b9bec6}
+#pad{display:block;width:100%;aspect-ratio:1/1;touch-action:none;background-color:var(--paper);
+  background-image:
+    linear-gradient(to right,transparent calc(50% - .5px),rgba(200,49,43,.28) calc(50% - .5px),rgba(200,49,43,.28) calc(50% + .5px),transparent calc(50% + .5px)),
+    linear-gradient(to bottom,transparent calc(50% - .5px),rgba(200,49,43,.28) calc(50% - .5px),rgba(200,49,43,.28) calc(50% + .5px),transparent calc(50% + .5px));
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tools{display:flex;gap:8px;padding:8px 10px}
+.tools button{flex:1;font:inherit;font-size:14px;padding:11px 0;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--ink)}
+.tools button:active{background:var(--ink);color:#fff}
+.tools button.clear{border-color:var(--red);color:var(--red)}
+.tools button.clear:active{background:var(--red);color:#fff}
+#results{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 10px 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 2px 6px;text-align:center;min-width:0;position:relative;overflow:hidden}
+.card.top{border:2px solid var(--red)}
+.card .g{font-family:var(--yi);font-size:34px;line-height:1.15}
+.card .p{font-size:13px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.card .s{font-size:11px;color:var(--mute);margin-top:1px}
+.card .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
+.card.empty{opacity:.45}
+#msg{margin:0;padding:6px 14px 0;font-size:12px;color:var(--mute);min-height:18px}
+#setup{display:none;padding:16px;font-size:14px;line-height:1.7}
+#setup code{background:#fff;padding:1px 5px;border-radius:4px}
+#setup label{display:block;margin-top:12px;padding:12px;border:1px dashed var(--red);border-radius:8px;text-align:center;color:var(--red)}
+#setup input{display:none}
+#sheet{position:fixed;inset:0;display:none;z-index:10}
+#sheet.on{display:block}
+#sheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:75vh;overflow-y:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+#sheet .head{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#sheet .head .g{font-family:var(--yi);font-size:56px;line-height:1.1}
+#sheet .head .p{font-size:20px;font-weight:600}
+#sheet h3{font-size:12px;color:var(--red);letter-spacing:.08em;margin:14px 0 4px}
+#sheet p,#sheet ul{margin:0;font-size:15px;line-height:1.7}
+#sheet ul{padding-left:1.2em}
+#sheet .none{color:var(--mute);font-size:13px;margin-top:14px}
+#sheet .act{display:flex;gap:8px;margin-top:16px}
+#sheet .act button{flex:1;font:inherit;font-size:14px;padding:11px 0;border:1px solid var(--line);background:#fff;border-radius:8px}
+#sheet .act button:active{background:var(--ink);color:#fff}
+#word{margin:0 10px 18px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#word .wh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--red);letter-spacing:.08em}
+#word .wb button{font:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:6px;margin-left:4px;color:var(--ink)}
+#word .wb button:active{background:var(--ink);color:#fff}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;min-height:66px;align-items:stretch}
+.chip{flex:0 0 auto;min-width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.chip .g{font-family:var(--yi);font-size:28px;line-height:1.15}
+.chip .p{font-size:12px;font-weight:600}
+#reading{font-size:17px;font-weight:600;padding-top:4px;min-height:24px}
+.hint{color:var(--mute);font-size:12px;font-weight:400;align-self:center}
+.tone{color:var(--tone)}
+#toast{position:fixed;z-index:20;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>彝文字 手書き認識</h1><span id="status">準備中…</span></header>
+<div id="setup">
+  <b>対応表データが見つかりません。</b><br>
+  このフォルダに <code>table.csv</code>（または <code>table.tsv</code> / <code>table.json</code> / <code>table.txt</code>）を置くか、下のボタンで選んでください。彝文字のフォントファイル（<code>yi.ttf</code> など）も一緒に選べます。
+  <label>ファイルを選ぶ（対応表・フォント）<input id="pick" type="file" multiple></label>
+</div>
+<canvas id="pad"></canvas>
+<div class="tools">
+  <button id="undo" type="button">ひとつ戻す</button>
+  <button id="clear" type="button" class="clear">全部消す</button>
+</div>
+<p id="msg">上の枠に彝文字を書いてください</p>
+<div id="results"></div>
+<section id="word">
+  <div class="wh"><span>単語</span><div class="wb"><button id="wBack" type="button">1字消す</button><button id="wClear" type="button">全消去</button><button id="wCopy" type="button">コピー</button></div></div>
+  <div id="chips"></div>
+  <div id="reading"></div>
+</section>
+<div id="sheet"><div class="bd"></div><div class="panel">
+  <div class="head"><div class="g" id="shG"></div><div class="p" id="shP"></div></div>
+  <div id="shMean"><h3>意味</h3><p id="shM"></p></div>
+  <div id="shWords"><h3>単語</h3><ul id="shW"></ul></div>
+  <p class="none" id="shNone">意味・単語は未登録です。table.csv に「meaning」「words」列を追加すると表示されます。</p>
+  <div class="act"><button id="shCopy" type="button">文字をコピー</button><button id="shClose" type="button">閉じる</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ---------- 設定 ---------- */
+const TABLE_FILES = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json'];
+const FONT_FILES  = ['yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.otf'];
+const YI = /[\uA000-\uA4CF]/;
+const N = 48, PAD = 5, R = 2;          // 比較用グリッド / 余白 / ぼかし半径
+const TOP = 4;
+const VERSION = 'v1';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
+
+const $ = id => document.getElementById(id);
+let entries = [], refs = [];
+
+/* ---------- 画像 → 比較ベクトル ---------- */
+const grid = Object.assign(document.createElement('canvas'), {width:N, height:N});
+const gctx = grid.getContext('2d', {willReadFrequently:true});
+
+function blurOnce(src, dst){
+  const k = 1 / (2*R + 1), t = new Float32Array(N*N);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    let s=0; for(let d=-R;d<=R;d++){const xx=x+d; if(xx>=0&&xx<N) s+=src[y*N+xx];}
+    t[y*N+x]=s*k;
+  }
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    let s=0; for(let d=-R;d<=R;d++){const yy=y+d; if(yy>=0&&yy<N) s+=t[yy*N+x];}
+    dst[y*N+x]=s*k;
+  }
+}
+/* 透明背景に描かれた文字 → 余白トリミング → 正方形に縮小 → ぼかし → 平均0・長さ1 */
+function toVec(src){
+  const w=src.width, h=src.height;
+  const d = src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  let x0=w, y0=h, x1=-1, y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    if(d[(y*w+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  }
+  if(x1<0) return null;
+  const bw=x1-x0+1, bh=y1-y0+1, s=(N-2*PAD)/Math.max(bw,bh), dw=bw*s, dh=bh*s;
+  gctx.clearRect(0,0,N,N);
+  gctx.imageSmoothingEnabled=true; gctx.imageSmoothingQuality='high';
+  gctx.drawImage(src,x0,y0,bw,bh,(N-dw)/2,(N-dh)/2,dw,dh);
+  const px=gctx.getImageData(0,0,N,N).data;
+  let a=new Float32Array(N*N), b=new Float32Array(N*N);
+  for(let i=0;i<N*N;i++) a[i]=px[i*4+3]/255;
+  blurOnce(a,b); blurOnce(b,a);
+  let m=0; for(let i=0;i<N*N;i++) m+=a[i]; m/=N*N;
+  let n=0; for(let i=0;i<N*N;i++){a[i]-=m; n+=a[i]*a[i];}
+  n=Math.sqrt(n)||1; for(let i=0;i<N*N;i++) a[i]/=n;
+  return a;
+}
+
+/* ---------- 対応表の読み込み ---------- */
+function splitRow(line){
+  if(line.includes('\t')) return line.split('\t');
+  if(line.includes(',')){
+    const out=[]; let cur='', q=false;
+    for(const c of line){ if(c==='"') q=!q; else if(c===','&&!q){out.push(cur);cur='';} else cur+=c; }
+    out.push(cur); return out;
+  }
+  return line.trim().split(/\s+/);
+}
+const HDR = {cons:/consonant|子音|声母|聲母|initial/i, vowel:/vowel|母音|韵母|韻母/i, tone:/tone|声調|音調|調/i, py:/pinyin|拼音|ピン音|ピンイン/i, mean:/meaning|gloss|意味|語義|訳|定義/i, words:/word|単語|例|用例|熟語|語彙/i};
+function colsFrom(h){
+  if(!h || h.some(c=>YI.test(String(c)))) return null;
+  const c={}; h.forEach((x,i)=>{ for(const k in HDR) if(c[k]==null && HDR[k].test(String(x))) c[k]=i; });
+  return Object.keys(c).length ? c : null;
+}
+function pickRow(fields, cols){
+  const f = fields.map(s=>String(s==null?'':s).trim());
+  const i = f.findIndex(s=>YI.test(s));
+  if(i<0) return null;
+  const ch = [...f[i]].find(c=>YI.test(c));
+  if(cols){
+    const g=k=>cols[k]!=null?(f[cols[k]]||''):'';
+    if(cols.cons!=null||cols.vowel!=null||cols.tone!=null){
+      const c=g('cons'), v=g('vowel'), t=g('tone');
+      return {ch, c, v, t, py:(c+v+t)||g('py'), mean:g('mean'), words:g('words')};   // 子音+母音+声調 → 綴り
+    }
+    return {ch, py:g('py'), mean:g('mean'), words:g('words')};
+  }
+  const rest = f.filter((_,j)=>j!==i);
+  return {ch, py:rest[0]||'', mean:rest[1]||'', words:rest[2]||''};
+}
+function parseTable(text){
+  text = text.replace(/^\uFEFF/,'').trim();
+  let rows = [], hdr = null;
+  if(text[0]==='[' || text[0]==='{'){
+    try{
+      const j = JSON.parse(text);
+      if(Array.isArray(j)){ rows = j.map(r=>Array.isArray(r)?r:Object.values(r)); if(j[0]&&!Array.isArray(j[0])) hdr=Object.keys(j[0]); }
+      else rows = Object.entries(j).map(([k,v])=>[k, ...(typeof v==='object'?Object.values(v):[v])]);
+    }catch(e){ return []; }
+  }else{
+    rows = text.split(/\r?\n/).filter(l=>l.trim()).map(splitRow);
+  }
+  const cols = colsFrom(hdr || rows[0]);
+  const seen=new Set(), out=[];
+  for(const r of rows){
+    const p = pickRow(r, cols);
+    if(p && !seen.has(p.ch)){ seen.add(p.ch); out.push(p); }
+  }
+  return out;
+}
+async function fetchOk(name){
+  try{
+    const r = await fetch(name);
+    if(!r.ok) return null;
+    if((r.headers.get('content-type')||'').includes('text/html')) return null;
+    return r;
+  }catch(e){ return null; }
+}
+async function loadFontBuffer(buf){
+  const f = new FontFace('YiFont', buf);
+  await f.load(); document.fonts.add(f);
+}
+async function autoLoad(){
+  for(const n of FONT_FILES){
+    const r = await fetchOk(n);
+    if(r){ try{ await loadFontBuffer(await r.arrayBuffer()); break; }catch(e){} }
+  }
+  for(const n of TABLE_FILES){
+    const r = await fetchOk(n);
+    if(r){ const t = parseTable(await r.text()); if(t.length) return t; }
+  }
+  return null;
+}
+
+/* ---------- 対応表のフォント画像を作成 ---------- */
+const ref = Object.assign(document.createElement('canvas'), {width:128, height:128});
+const rctx = ref.getContext('2d',{willReadFrequently:true});
+const tick = () => new Promise(r=>setTimeout(r));
+async function build(table){
+  entries=[]; refs=[];
+  for(let i=0;i<table.length;i++){
+    rctx.clearRect(0,0,128,128);
+    rctx.fillStyle='#000'; rctx.textAlign='center'; rctx.textBaseline='middle';
+    rctx.font = '96px '+FONT_CSS;
+    rctx.fillText(table[i].ch,64,68);
+    const v = toVec(ref);
+    if(v){ entries.push(table[i]); refs.push(v); }
+    if(i%80===0){ $('status').textContent='辞書作成 '+i+'/'+table.length; await tick(); }
+  }
+  $('status').textContent = entries.length+'字 · '+VERSION;
+  $('setup').style.display='none';
+  const sig = new Set(refs.slice(0,60).map(v=>Math.round(v[N*N/2+7]*1e4)+':'+Math.round(v[300]*1e4)));
+  if(refs.length>20 && sig.size<6) $('msg').textContent='⚠ 彝文字を表示できるフォントが見つかりません。yi.ttf などを同じフォルダに置いてください。';
+  if(strokes.length) recognize();
+}
+
+/* ---------- 手書きキャンバス ---------- */
+const pad=$('pad'), ctx=pad.getContext('2d');
+let strokes=[], cur=null, timer=0;
+function lw(){ return pad.width*0.028; }
+function fit(){
+  const r=pad.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,3);
+  pad.width=Math.round(r.width*dpr); pad.height=pad.width; redraw();
+}
+function setup(){ ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#151515'; ctx.fillStyle='#151515'; ctx.lineWidth=lw(); }
+function redraw(){
+  ctx.clearRect(0,0,pad.width,pad.height); setup();
+  for(const s of strokes){
+    if(s.length===1){ ctx.beginPath(); ctx.arc(s[0].x*pad.width,s[0].y*pad.height,lw()/2,0,7); ctx.fill(); continue; }
+    ctx.beginPath(); ctx.moveTo(s[0].x*pad.width,s[0].y*pad.height);
+    for(const p of s.slice(1)) ctx.lineTo(p.x*pad.width,p.y*pad.height);
+    ctx.stroke();
+  }
+}
+function pt(e){ const r=pad.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; }
+pad.addEventListener('pointerdown',e=>{
+  e.preventDefault(); pad.setPointerCapture(e.pointerId); clearTimeout(timer);
+  cur=[pt(e)]; strokes.push(cur); setup();
+  ctx.beginPath(); ctx.arc(cur[0].x*pad.width,cur[0].y*pad.height,lw()/2,0,7); ctx.fill();
+});
+pad.addEventListener('pointermove',e=>{
+  if(!cur) return; e.preventDefault();
+  for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){
+    const a=cur[cur.length-1], b=pt(ev); cur.push(b); setup();
+    ctx.beginPath(); ctx.moveTo(a.x*pad.width,a.y*pad.height); ctx.lineTo(b.x*pad.width,b.y*pad.height); ctx.stroke();
+  }
+});
+const up=e=>{ if(!cur) return; cur=null; timer=setTimeout(recognize,350); };
+pad.addEventListener('pointerup',up); pad.addEventListener('pointercancel',up);
+/* 画面スクロール防止（古いiOS対策も含む） */
+for(const t of ['touchstart','touchmove','touchend']) pad.addEventListener(t,e=>e.preventDefault(),{passive:false});
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('resize',fit);
+
+$('undo').onclick=()=>{ strokes.pop(); redraw(); clearTimeout(timer); strokes.length?recognize():showEmpty(); };
+$('clear').onclick=()=>{ strokes=[]; redraw(); clearTimeout(timer); showEmpty(); };
+
+/* ---------- 認識 ---------- */
+const off = Object.assign(document.createElement('canvas'), {width:192, height:192});
+const octx = off.getContext('2d',{willReadFrequently:true});
+function inputVec(){
+  octx.clearRect(0,0,192,192);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const s of strokes) for(const p of s){ x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y); }
+  const side=Math.max(x1-x0,y1-y0)*192;
+  octx.lineCap=octx.lineJoin='round'; octx.strokeStyle=octx.fillStyle='#000';
+  octx.lineWidth=Math.min(24,Math.max(3,side*0.09));   // 書いた大きさに関わらず線の太さを揃える
+  for(const s of strokes){
+    if(s.length===1){ octx.beginPath(); octx.arc(s[0].x*192,s[0].y*192,octx.lineWidth/2,0,7); octx.fill(); continue; }
+    octx.beginPath(); octx.moveTo(s[0].x*192,s[0].y*192);
+    for(const p of s.slice(1)) octx.lineTo(p.x*192,p.y*192);
+    octx.stroke();
+  }
+  return toVec(off);
+}
+function recognize(){
+  if(!refs.length||!strokes.length) return;
+  const v=inputVec(); if(!v) return;
+  const sc=new Float32Array(refs.length);
+  for(let i=0;i<refs.length;i++){ const r=refs[i]; let s=0; for(let k=0;k<N*N;k++) s+=v[k]*r[k]; sc[i]=s; }
+  const idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,TOP);
+  $('msg').textContent='類似度が高い順（タップで下の単語に追加）';
+  $('results').innerHTML=idx.map((i,n)=>{
+    const pct=Math.max(0,Math.round(sc[i]*100));
+    return `<div class="card${n===0?' top':''}" data-i="${i}"><div class="g">${entries[i].ch}</div><div class="p">${pyHtml(entries[i])}</div><div class="s">${pct}%</div><div class="bar" style="width:${Math.min(100,pct)}%"></div></div>`;
+  }).join('');
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ピン音を「子音+母音」と「声調（薄い青）」に分けてHTML化。声調列がない表は末尾の t/x/p を声調とみなす */
+function pyHtml(e){
+  if(e.t!=null) return esc((e.c||'')+(e.v||''))+(e.t?'<span class="tone">'+esc(e.t)+'</span>':'');
+  const m=/^(.+?)([txp])$/.exec(e.py||'');
+  return m ? esc(m[1])+'<span class="tone">'+m[2]+'</span>' : esc(e.py||'?');
+}
+function showEmpty(){
+  $('msg').textContent='上の枠に彝文字を書いてください';
+  $('results').innerHTML=Array.from({length:TOP},()=>'<div class="card empty"><div class="g">·</div><div class="p">—</div><div class="s">&nbsp;</div></div>').join('');
+}
+$('results').addEventListener('click',e=>{
+  const c=e.target.closest('.card'); if(!c||c.dataset.i==null) return;
+  word.push(entries[+c.dataset.i]); renderWord();
+  clearTimeout(timer); strokes=[]; redraw(); showEmpty();      // 次の文字をすぐ書けるようにキャンバスを空にする
+});
+let word=[];
+function renderWord(){
+  const c=$('chips');
+  if(!word.length){ c.innerHTML='<span class="hint">候補をタップすると、ここに文字が並びます（文字をタップで意味・単語）</span>'; $('reading').textContent=''; return; }
+  c.innerHTML=word.map((e,n)=>'<div class="chip" data-n="'+n+'"><div class="g">'+e.ch+'</div><div class="p">'+pyHtml(e)+'</div></div>').join('');
+  $('reading').innerHTML=word.map(pyHtml).join(' ');
+  c.scrollLeft=c.scrollWidth;
+}
+$('chips').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(c) openSheet(word[+c.dataset.n]); });
+$('wBack').onclick=()=>{ word.pop(); renderWord(); };
+$('wClear').onclick=()=>{ word=[]; renderWord(); };
+$('wCopy').onclick=()=>{ const t=word.map(e=>e.ch).join(''); if(!t) return;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('コピーしました '+t),()=>toast(t)); };
+function openSheet(e){
+  const words=(e.words||'').split(/[;；|｜\n]+/).map(s=>s.trim()).filter(Boolean);
+  $('shG').textContent=e.ch; $('shP').innerHTML=pyHtml(e);
+  $('shM').textContent=e.mean||''; $('shMean').style.display=e.mean?'':'none';
+  $('shW').innerHTML=words.map(w=>'<li>'+esc(w)+'</li>').join(''); $('shWords').style.display=words.length?'':'none';
+  $('shNone').style.display=(e.mean||words.length)?'none':'';
+  $('sheet').dataset.ch=e.ch; $('sheet').classList.add('on');
+}
+$('shClose').onclick=$('sheet').querySelector('.bd').onclick=()=>$('sheet').classList.remove('on');
+$('shCopy').onclick=()=>{ const c=$('sheet').dataset.ch;
+  (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('コピーしました '+c),()=>toast(c)); };
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1400); }
+
+/* ---------- 手動ファイル選択（自動読み込みできない場合） ---------- */
+$('pick').addEventListener('change',async e=>{
+  let table=null;
+  for(const f of e.target.files){
+    if(/\.(ttf|otf|woff2?)$/i.test(f.name)){ try{ await loadFontBuffer(await f.arrayBuffer()); }catch(_){} }
+    else { const t=parseTable(await f.text()); if(t.length) table=t; }
+  }
+  if(table) build(table); else toast('対応表を読み取れませんでした');
+});
+
+/* ---------- 起動 ---------- */
+fit(); showEmpty(); renderWord();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // ブラウザに保存データを消されにくくする要求
+(async()=>{
+  const t = await autoLoad();
+  if(t) build(t); else { $('status').textContent='対応表なし'; $('setup').style.display='block'; }
+})();
+</script>
+</body>
+</html>
