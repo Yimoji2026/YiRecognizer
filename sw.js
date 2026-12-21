@@ -1,5 +1,5 @@
 // 完全オフライン用 Service Worker。データ/フォントを差し替えたら CACHE の番号を上げてください。
-const CACHE = 'yi-recognizer-v7';
+const CACHE = 'yi-recognizer-v8';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const OPTIONAL = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json',
                   'yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.otf'];
@@ -7,7 +7,12 @@ const OPTIONAL = ['table.csv','table.tsv','table.json','table.txt','data.csv','d
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(CORE);
+    // GitHub Pages は約10分キャッシュを返すことがあるので、必ずサーバーから取り直す
+    await Promise.all(CORE.map(async n => {
+      const r = await fetch(n, {cache: 'reload'});
+      if (!r.ok) throw new Error(n);
+      await c.put(n, r);
+    }));
     await Promise.all(OPTIONAL.map(async n => {
       try {
         const r = await fetch(n, {cache: 'reload'});
