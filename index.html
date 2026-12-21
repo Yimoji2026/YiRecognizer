@@ -110,9 +110,9 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
 const TABLE_FILES = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json'];
 const FONT_FILES  = ['yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.otf'];
 const YI = /[\uA000-\uA4CF]/;
-const N = 48, PAD = 5, R = 2;          // 比較用グリッド / 余白 / ぼかし半径
+const N = 48, PAD = 5;                 // 比較用グリッド / 余白
 const TOP = 4;
-const VERSION = 'v5';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const VERSION = 'v6';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
 const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
 
 const $ = id => document.getElementById(id);
@@ -122,18 +122,46 @@ let entries = [], refs = [];
 const grid = Object.assign(document.createElement('canvas'), {width:N, height:N});
 const gctx = grid.getContext('2d', {willReadFrequently:true});
 
-function blurOnce(src, dst){
-  const k = 1 / (2*R + 1), t = new Float32Array(N*N);
+/* 線の向き（縦・横・斜め2種）ごとの分布で比べる方式。ぼかしただけの比較より、似た字を見分けやすい */
+const NB = 4, DS = 3, GR = N / DS;
+function gauss(a, sig){
+  const r = Math.ceil(sig*3), k = []; let sum = 0;
+  for(let i=-r;i<=r;i++){ const v=Math.exp(-i*i/(2*sig*sig)); k.push(v); sum+=v; }
+  for(let i=0;i<k.length;i++) k[i]/=sum;
+  const t = new Float32Array(N*N), o = new Float32Array(N*N);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){
-    let s=0; for(let d=-R;d<=R;d++){const xx=x+d; if(xx>=0&&xx<N) s+=src[y*N+xx];}
-    t[y*N+x]=s*k;
+    let s=0; for(let i=-r;i<=r;i++){ const xx=x+i; if(xx>=0&&xx<N) s+=k[i+r]*a[y*N+xx]; } t[y*N+x]=s;
   }
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){
-    let s=0; for(let d=-R;d<=R;d++){const yy=y+d; if(yy>=0&&yy<N) s+=t[yy*N+x];}
-    dst[y*N+x]=s*k;
+    let s=0; for(let i=-r;i<=r;i++){ const yy=y+i; if(yy>=0&&yy<N) s+=k[i+r]*t[yy*N+x]; } o[y*N+x]=s;
   }
+  return o;
 }
-/* 透明背景に描かれた文字 → 余白トリミング → 正方形に縮小 → ぼかし → 平均0・長さ1 */
+function feat(a){
+  const g = gauss(a, 1.0), ch = Array.from({length:NB}, () => new Float32Array(N*N));
+  for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){
+    const i=y*N+x;
+    const gx=(g[i-N+1]+2*g[i+1]+g[i+N+1])-(g[i-N-1]+2*g[i-1]+g[i+N-1]);
+    const gy=(g[i+N-1]+2*g[i+N]+g[i+N+1])-(g[i-N-1]+2*g[i-N]+g[i-N+1]);
+    const mag=Math.hypot(gx,gy); if(mag<1e-6) continue;
+    let ang=Math.atan2(gy,gx); if(ang<0) ang+=Math.PI; if(ang>=Math.PI) ang-=Math.PI;
+    for(let b=0;b<NB;b++){
+      let d=Math.abs(ang-b*Math.PI/NB); d=Math.min(d,Math.PI-d);
+      const w=Math.max(0,1-d/(Math.PI/NB)); if(w>0) ch[b][i]=mag*w;
+    }
+  }
+  const out=new Float32Array(NB*GR*GR); let n=0;
+  for(let b=0;b<NB;b++){
+    const c=gauss(ch[b],1.5);
+    for(let gy=0;gy<GR;gy++) for(let gx=0;gx<GR;gx++){
+      let s=0; for(let dy=0;dy<DS;dy++) for(let dx=0;dx<DS;dx++) s+=c[(gy*DS+dy)*N+gx*DS+dx];
+      const v=Math.sqrt(s/(DS*DS)); out[b*GR*GR+gy*GR+gx]=v; n+=v*v;
+    }
+  }
+  n=Math.sqrt(n)||1; for(let i=0;i<out.length;i++) out[i]/=n;
+  return out;
+}
+/* 透明背景に描かれた文字 → 余白トリミング → 縦横比を半分だけ保って縮小 → 線の向きの特徴ベクトル */
 function toVec(src){
   const w=src.width, h=src.height;
   const d = src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
@@ -142,18 +170,14 @@ function toVec(src){
     if(d[(y*w+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
   }
   if(x1<0) return null;
-  const bw=x1-x0+1, bh=y1-y0+1, s=(N-2*PAD)/Math.max(bw,bh), dw=bw*s, dh=bh*s;
+  const bw=x1-x0+1, bh=y1-y0+1, m=Math.max(bw,bh), box=N-2*PAD;
+  const dw=Math.max(1,box*Math.sqrt(bw/m)), dh=Math.max(1,box*Math.sqrt(bh/m));   // 縦横比を半分だけ保つ（手書きの縦横比のばらつきに強い）
   gctx.clearRect(0,0,N,N);
   gctx.imageSmoothingEnabled=true; gctx.imageSmoothingQuality='high';
   gctx.drawImage(src,x0,y0,bw,bh,(N-dw)/2,(N-dh)/2,dw,dh);
-  const px=gctx.getImageData(0,0,N,N).data;
-  let a=new Float32Array(N*N), b=new Float32Array(N*N);
+  const px=gctx.getImageData(0,0,N,N).data, a=new Float32Array(N*N);
   for(let i=0;i<N*N;i++) a[i]=px[i*4+3]/255;
-  blurOnce(a,b); blurOnce(b,a);
-  let m=0; for(let i=0;i<N*N;i++) m+=a[i]; m/=N*N;
-  let n=0; for(let i=0;i<N*N;i++){a[i]-=m; n+=a[i]*a[i];}
-  n=Math.sqrt(n)||1; for(let i=0;i<N*N;i++) a[i]/=n;
-  return a;
+  return feat(a);
 }
 
 /* ---------- 対応表の読み込み ---------- */
@@ -332,9 +356,10 @@ function recognize(){
   const v=inputVec(); if(!v) return;
   const sc=new Float32Array(refs.length);
   for(let i=0;i<refs.length;i++){ const r=refs[i]; let s=0; for(let k=0;k<N*N;k++) s+=v[k]*r[k]; sc[i]=s; }
+  let mean=0; for(let i=0;i<sc.length;i++) mean+=sc[i]; mean/=sc.length;
   const idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,TOP);
   $('results').innerHTML=idx.map((i,n)=>{
-    const pct=Math.max(0,Math.round(sc[i]*100));
+    const pct=Math.max(0,Math.min(100,Math.round((sc[i]-mean)/(1-mean)*100)));   // 全候補の平均を0%、完全一致を100%とする
     return `<div class="card${n===0?' top':''}" data-i="${i}"><div class="g">${entries[i].ch}</div><div class="p">${pyHtml(entries[i])}</div><div class="s">${pct}%</div><div class="bar" style="width:${Math.min(100,pct)}%"></div></div>`;
   }).join('');
 }

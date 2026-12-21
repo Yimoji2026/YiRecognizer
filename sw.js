@@ -1,5 +1,5 @@
 // 完全オフライン用 Service Worker。データ/フォントを差し替えたら CACHE の番号を上げてください。
-const CACHE = 'yi-recognizer-v5';
+const CACHE = 'yi-recognizer-v6';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const OPTIONAL = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json',
                   'yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.otf'];
