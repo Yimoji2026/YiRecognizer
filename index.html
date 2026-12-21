@@ -112,7 +112,7 @@ const FONT_FILES  = ['yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.
 const YI = /[\uA000-\uA4CF]/;
 const N = 48, PAD = 5;                 // 比較用グリッド / 余白
 const TOP = 4;
-const VERSION = 'v8';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const VERSION = 'v9';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
 const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
 
 const $ = id => document.getElementById(id);
@@ -336,6 +336,9 @@ $('clear').onclick=()=>{ strokes=[]; redraw(); clearTimeout(timer); showEmpty();
 /* ---------- 認識 ---------- */
 const off = Object.assign(document.createElement('canvas'), {width:192, height:192});
 const octx = off.getContext('2d',{willReadFrequently:true});
+const tmp = Object.assign(document.createElement('canvas'), {width:192, height:192});
+const tctx = tmp.getContext('2d',{willReadFrequently:true});
+const ANGLES = [-12,-6,0,6,12];
 function inputVec(){
   octx.clearRect(0,0,192,192);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -349,13 +352,25 @@ function inputVec(){
     for(const p of s.slice(1)) octx.lineTo(p.x*192,p.y*192);
     octx.stroke();
   }
-  return toVec(off);
+  // 傾きの許容: 少し回転させた書き方も試して、一番似ている点数を採用する
+  const out=[];
+  for(const a of ANGLES){
+    tctx.setTransform(1,0,0,1,0,0); tctx.clearRect(0,0,192,192);
+    tctx.translate(96,96); tctx.rotate(a*Math.PI/180); tctx.scale(0.8,0.8); tctx.translate(-96,-96);
+    tctx.drawImage(off,0,0);
+    const v=toVec(tmp); if(v) out.push(v);
+  }
+  return out;
 }
 function recognize(){
   if(!refs.length||!strokes.length) return;
-  const v=inputVec(); if(!v) return;
+  const vs=inputVec(); if(!vs.length) return;
   const sc=new Float32Array(refs.length);
-  for(let i=0;i<refs.length;i++){ const r=refs[i]; let s=0; for(let k=0;k<v.length;k++) s+=v[k]*r[k]; sc[i]=s; }
+  for(let i=0;i<refs.length;i++){
+    const r=refs[i]; let best=-1;
+    for(const v of vs){ let s=0; for(let k=0;k<v.length;k++) s+=v[k]*r[k]; if(s>best) best=s; }
+    sc[i]=best;
+  }
   let mean=0; for(let i=0;i<sc.length;i++) mean+=sc[i]; mean/=sc.length;
   const idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,TOP);
   $('results').innerHTML=idx.map((i,n)=>{
