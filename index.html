@@ -19,9 +19,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;overscroll-behavior:none}
 body{padding-bottom:env(safe-area-inset-bottom)}
-header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 14px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
-#status{font-size:13px;color:#e2e5ea}
+#status{font-size:13px;color:#e2e5ea;margin-left:auto}
 #pad{display:block;margin:0 auto;width:100vw;height:100vw;touch-action:none;background-color:var(--paper);
   background-image:
     linear-gradient(to right,transparent calc(50% - .5px),rgba(200,49,43,.28) calc(50% - .5px),rgba(200,49,43,.28) calc(50% + .5px),transparent calc(50% + .5px)),
@@ -46,21 +46,21 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
 #setup code{background:#fff;padding:1px 5px;border-radius:4px}
 #setup label{display:block;margin-top:12px;padding:12px;border:1px dashed var(--red);border-radius:8px;text-align:center;color:var(--red)}
 #setup input{display:none}
-#sheet{position:fixed;inset:0;display:none;z-index:10}
-#sheet.on{display:block}
-#sheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
-#sheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:75vh;overflow-y:auto;animation:up .18s ease-out}
+#sheet,#pickSheet{position:fixed;inset:0;display:none;z-index:10}
+#sheet.on,#pickSheet.on{display:block}
+#sheet .bd,#pickSheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .panel,#pickSheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:75vh;overflow-y:auto;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
-#sheet .head{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#sheet .head,#pickSheet .head{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:12px}
 #sheet .head .g{font-family:var(--yi);font-size:56px;line-height:1.1}
 #sheet .head .p{font-size:20px;font-weight:600}
 #sheet h3{font-size:12px;color:var(--red);letter-spacing:.08em;margin:14px 0 4px}
 #sheet p,#sheet ul{margin:0;font-size:15px;line-height:1.7}
 #sheet ul{padding-left:1.2em}
 #sheet .none{color:var(--mute);font-size:13px;margin-top:14px}
-#sheet .act{display:flex;gap:8px;margin-top:16px}
-#sheet .act button{flex:1;font:inherit;font-size:14px;padding:11px 0;border:1px solid var(--line);background:#fff;border-radius:8px}
-#sheet .act button:active{background:var(--ink);color:#fff}
+#sheet .act,#pickSheet .act{display:flex;gap:8px;margin-top:16px}
+#sheet .act button,#pickSheet .act button{flex:1;font:inherit;font-size:14px;padding:11px 0;border:1px solid var(--line);background:#fff;border-radius:8px}
+#sheet .act button:active,#pickSheet .act button:active{background:var(--ink);color:#fff}
 #word{margin:0 10px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 #word .wh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--red);letter-spacing:.08em}
 #word .wb button{font:inherit;font-size:12px;padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:6px;margin-left:4px;color:var(--ink)}
@@ -72,12 +72,45 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
 #reading{font-size:16px;font-weight:600;padding-top:2px;min-height:22px}
 .hint{color:var(--mute);font-size:12px;font-weight:400;align-self:center}
 .tone{color:var(--tone)}
+[hidden]{display:none!important}
+#tabs{display:flex;gap:6px;margin-left:8px}
+#tabs button{font:inherit;font-size:13px;padding:4px 11px;border-radius:14px;border:1px solid #666;background:transparent;color:#cfd3d9}
+#tabs button.on{background:#fff;color:var(--ink);border-color:#fff}
+#imgView{display:none;padding:10px 12px 24px}
+body.img #imgView{display:block}
+body.img #pad,body.img .tools,body.img #msg,body.img #results,body.img #word{display:none}
+.pickbtn{display:block;text-align:center;padding:13px;border:1px solid var(--red);color:var(--red);border-radius:8px;font-size:15px;background:#fff}
+.pickbtn:active{background:var(--red);color:#fff}
+#iMsg{font-size:13px;color:var(--mute);margin:8px 2px;line-height:1.6}
+#iPrev{display:block;max-width:100%;max-height:150px;margin:6px auto;border:1px solid var(--line);background:#fff}
+#iOut{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+#iOut h3{font-size:12px;color:var(--red);letter-spacing:.08em;margin:0 0 4px}
+#oYi{font-family:var(--yi);font-size:24px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
+#oPy{font-size:15px;font-weight:600;line-height:1.7;margin-bottom:6px}
+.copyrow{display:flex;gap:8px;margin-top:8px}
+.copyrow button{flex:1;font:inherit;font-size:13px;padding:8px 0;border:1px solid var(--line);background:#fff;border-radius:8px}
+.copyrow button:active{background:var(--ink);color:#fff}
+.legend{font-size:12px;color:var(--mute);margin:12px 2px 2px}
+.iline{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ichip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:center;min-width:48px}
+.ichip.warn{border:2px solid var(--gold);background:#fffaf0}
+.ichip canvas{display:block;margin:0 auto 2px;background:#fff}
+.ichip .g{font-family:var(--yi);font-size:26px;line-height:1.15}
+.ichip .p{font-size:12px;font-weight:600}
+.ichip.pu{min-width:30px;display:flex;align-items:flex-end;justify-content:center}
+.ichip.pu .g{font-family:inherit;font-size:22px}
+#pkList{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.cand{font:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;color:var(--ink)}
+.cand .g{font-family:var(--yi);font-size:26px;line-height:1.15}
+.cand .p{font-size:12px;font-weight:600}
+.cand.cur{border:2px solid var(--red)}
+.cand.sym .g{font-family:inherit;font-size:22px}
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 </style>
 </head>
 <body>
-<header><h1>彝文字 手書き認識</h1><span id="status">準備中…</span></header>
+<header><h1>彝文字</h1><nav id="tabs"><button id="tHand" class="on" type="button">手書き</button><button id="tImg" type="button">画像</button></nav><span id="status">準備中…</span></header>
 <div id="setup">
   <b>対応表データが見つかりません。</b><br>
   このフォルダに <code>table.csv</code>（または <code>table.tsv</code> / <code>table.json</code> / <code>table.txt</code>）を置くか、下のボタンで選んでください。彝文字のフォントファイル（<code>yi.ttf</code> など）も一緒に選べます。
@@ -95,6 +128,23 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
   <div id="chips"></div>
   <div id="reading"></div>
 </section>
+<main id="imgView">
+  <label class="pickbtn" for="file">写真を選ぶ・撮る</label><input id="file" type="file" accept="image/*" hidden>
+  <p id="iMsg">教科書や本の写真から彝文字を読みます。まっすぐ、文字を大きく写すと正確です。</p>
+  <canvas id="iPrev" width="1" height="1" hidden></canvas>
+  <section id="iOut" hidden>
+    <h3>彝文字</h3><div id="oYi"></div>
+    <h3 style="margin-top:8px">ピン音</h3><div id="oPy"></div>
+    <div class="copyrow"><button id="cpYi" type="button">彝文字をコピー</button><button id="cpPy" type="button">ピン音をコピー</button></div>
+  </section>
+  <p class="legend" id="iLegend" hidden>字をタップすると選び直せます。黄色い枠は自信が低い字です。上が元の画像、下が認識結果です。</p>
+  <div id="iLines"></div>
+</main>
+<div id="pickSheet"><div class="bd"></div><div class="panel">
+  <div class="head"><canvas id="pkCrop" style="height:64px;background:#fff;border:1px solid var(--line)"></canvas><div class="p" style="font-size:15px">正しい字を選んでください</div></div>
+  <div id="pkList"></div>
+  <div class="act"><button id="pkDel" type="button">この字を削除</button><button id="pkClose" type="button">閉じる</button></div>
+</div></div>
 <div id="sheet"><div class="bd"></div><div class="panel">
   <div class="head"><div class="g" id="shG"></div><div class="p" id="shP"></div></div>
   <div id="shMean"><h3>意味</h3><p id="shM"></p></div>
@@ -112,7 +162,7 @@ const FONT_FILES  = ['yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.
 const YI = /[\uA000-\uA4CF]/;
 const N = 48, PAD = 5;                 // 比較用グリッド / 余白
 const TOP = 4;
-const VERSION = 'v9';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const VERSION = 'v10';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
 const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
 
 const $ = id => document.getElementById(id);
@@ -295,6 +345,7 @@ function otherHeight(){
   return h;
 }
 function fit(){
+  if(document.body.classList.contains('img')) return;
   const dpr=Math.min(window.devicePixelRatio||1,3);
   const size=Math.floor(Math.max(220,Math.min(window.innerWidth,window.innerHeight-otherHeight()-2)));
   pad.style.width=pad.style.height=size+'px';
@@ -418,6 +469,246 @@ $('shClose').onclick=$('sheet').querySelector('.bd').onclick=()=>$('sheet').clas
 $('shCopy').onclick=()=>{ const c=$('sheet').dataset.ch;
   (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('コピーしました '+c),()=>toast(c)); };
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1400); }
+
+/* ---------- 画像から読む（印刷された文章） ---------- */
+const sleep0=()=>new Promise(r=>setTimeout(r));
+const WARN=0.90;                       // これ未満の字は黄色い枠で「要確認」にする
+let icv=null, iLines=[], pick=null;
+const iMsg=t=>{ $('iMsg').textContent=t; };
+function setMode(m){
+  document.body.classList.toggle('img', m==='img');
+  $('tHand').classList.toggle('on', m!=='img'); $('tImg').classList.toggle('on', m==='img');
+  if(m!=='img') fit();
+}
+$('tHand').onclick=()=>setMode('hand'); $('tImg').onclick=()=>setMode('img');
+
+function filt(a,w,h,r,mode){
+  const f=(src,dst,n,m,s1,s2)=>{
+    for(let l=0;l<n;l++) for(let k=0;k<m;k++){
+      let v=mode==='max'?-1e9:mode==='min'?1e9:0, c=0;
+      for(let d=-r;d<=r;d++){ const kk=k+d; if(kk<0||kk>=m) continue; const x=src[l*s1+kk*s2];
+        if(mode==='max'){ if(x>v) v=x; } else if(mode==='min'){ if(x<v) v=x; } else { v+=x; c++; } }
+      dst[l*s1+k*s2]=mode==='avg'?v/c:v;
+    }
+  };
+  const t=new Float32Array(w*h), o=new Float32Array(w*h);
+  f(a,t,h,w,w,1); f(t,o,w,h,1,w); return o;
+}
+/* 明るさのムラを補正して、大津の方法で文字（1）と背景（0）に分ける */
+function binarize(g,w,h,sc){
+  const ds=8, sw=Math.ceil(w/ds), sh=Math.ceil(h/ds);
+  let a=new Float32Array(sw*sh);
+  for(let y=0;y<h;y++){ const sy=(y/ds)|0; for(let x=0;x<w;x++){ const i=sy*sw+((x/ds)|0), v=g[y*w+x]; if(v>a[i]) a[i]=v; } }
+  a=filt(a,sw,sh,2,'max'); a=filt(a,sw,sh,2,'min'); a=filt(a,sw,sh,1,'avg');   // 背景の明るさ
+  let f=new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const fy=Math.min(sh-1,y/ds), y0=fy|0, y1=Math.min(sh-1,y0+1), ty=fy-y0;
+    for(let x=0;x<w;x++){
+      const fx=Math.min(sw-1,x/ds), x0=fx|0, x1=Math.min(sw-1,x0+1), tx=fx-x0;
+      const b=(a[y0*sw+x0]*(1-tx)+a[y0*sw+x1]*tx)*(1-ty)+(a[y1*sw+x0]*(1-tx)+a[y1*sw+x1]*tx)*ty;
+      f[y*w+x]=g[y*w+x]/Math.max(b,1);
+    }
+  }
+  f=filt(f,w,h,1,'avg');
+  const hist=new Float64Array(256);
+  for(let i=0;i<w*h;i++) hist[Math.max(0,Math.min(255,Math.round(f[i]/1.2*255)))]++;
+  const tot=w*h; let sum=0; for(let i=0;i<256;i++) sum+=i*hist[i];
+  let wB=0,sB=0,best=-1,thr=128;
+  for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=tot-wB; if(!wF) break; sB+=t*hist[t];
+    const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){best=v;thr=t;} }
+  const T=(thr+0.5)/255*1.2, ink=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) ink[i]=f[i]<T?1:0;
+  dropSpecks(ink,w,h,Math.max(8,Math.round(20*(sc/3)*(sc/3))));
+  return ink;
+}
+function dropSpecks(ink,w,h,minA){        // 小さな汚れを消す
+  const seen=new Uint8Array(w*h), st=new Int32Array(w*h), lst=new Int32Array(w*h);
+  for(let s=0;s<w*h;s++){
+    if(!ink[s]||seen[s]) continue;
+    let n=0, sp=0; lst[n++]=s; seen[s]=1; st[sp++]=s;
+    while(sp){
+      const p=st[--sp], px=p%w, py=(p/w)|0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+        if(!dx&&!dy) continue; const x=px+dx, y=py+dy; if(x<0||y<0||x>=w||y>=h) continue;
+        const q=y*w+x; if(ink[q]&&!seen[q]){ seen[q]=1; st[sp++]=q; lst[n++]=q; }
+      }
+    }
+    if(n<minA) for(let i=0;i<n;i++) ink[lst[i]]=0;
+  }
+}
+function findRuns(flags,n,gap){
+  const runs=[]; let i=0;
+  while(i<n){
+    if(flags[i]){ let j=i; while(j<n&&flags[j]) j++;
+      if(runs.length&&i-runs[runs.length-1][1]<=gap) runs[runs.length-1][1]=j; else runs.push([i,j]); i=j; }
+    else i++;
+  }
+  return runs;
+}
+const cvc=document.createElement('canvas'), cvx=cvc.getContext('2d',{willReadFrequently:true});
+function candVec(ink,w,xa,xb,y0,y1){
+  const cw=xb-xa, ch=y1-y0; cvc.width=cw; cvc.height=ch;
+  const id=cvx.createImageData(cw,ch), d=id.data; let n=0;
+  for(let y=0;y<ch;y++) for(let x=0;x<cw;x++) if(ink[(y0+y)*w+xa+x]){ d[(y*cw+x)*4+3]=255; n++; }
+  if(n<10) return null;
+  cvx.putImageData(id,0,0); return toVec(cvc);
+}
+function scoreVec(v){
+  const sc=new Float32Array(refs.length);
+  for(let i=0;i<refs.length;i++){ const r=refs[i]; let s=0; for(let k=0;k<v.length;k++) s+=v[k]*r[k]; sc[i]=s; }
+  return sc;
+}
+/* 1行を読む: 塊をいくつも組み合わせて字の候補にし、全体で一番自然な切り方を選ぶ（動的計画法） */
+function readLine(ink,w,y0,y1,sc){
+  const H=y1-y0, col=new Uint8Array(w);
+  for(let y=y0;y<y1;y++) for(let x=0;x<w;x++) if(ink[y*w+x]) col[x]=1;
+  const runs=findRuns(col,w,Math.max(1,Math.round(2*sc/3))), R=runs.length; if(!R) return [];
+  const punct=runs.map(([xa,xb])=>{
+    let ymin=y1, ymax=y0; for(let y=y0;y<y1;y++) for(let x=xa;x<xb;x++) if(ink[y*w+x]){ if(y<ymin)ymin=y; if(y>ymax)ymax=y; break; }
+    const rh=ymax-ymin+1, rw=xb-xa; return {p: rh<0.42*H || rw<0.16*H, tall: rh>=0.6*H};
+  });
+  const cand={};
+  for(let i=0;i<R;i++) for(let j=i;j<Math.min(R,i+4);j++){
+    let anyP=false; for(let k=i;k<=j;k++) if(punct[k].p) anyP=true;
+    if(anyP) continue;
+    const xa=runs[i][0], xb=runs[j][1];
+    if(xb-xa>1.15*H && j>i) break;
+    const v=candVec(ink,w,xa,xb,y0,y1); if(!v) continue;
+    const s=scoreVec(v); let bi=0; for(let k=1;k<s.length;k++) if(s[k]>s[bi]) bi=k;
+    cand[i+'_'+j]={s:s[bi], k:bi, v, xa, xb};
+  }
+  const LAM=0.6, best=Array.from({length:R+1},()=>[-1e9,null]); best[0]=[0,null];
+  for(let j=1;j<=R;j++){
+    if(best[j-1][0]>-1e8){
+      if(punct[j-1].p) best[j]=[best[j-1][0], j-1];
+      else best[j]=[best[j-1][0]-0.5, -1];                      // 読めない塊は飛ばす（汚れ対策）
+    }
+    if(punct[j-1].p) continue;
+    for(let i=Math.max(0,j-4);i<j;i++){
+      const c=cand[i+'_'+(j-1)];
+      if(c && best[i][0]>-1e8){ const v=best[i][0]+c.s-LAM; if(v>best[j][0]) best[j]=[v,i]; }
+    }
+  }
+  const out=[]; let j=R;
+  while(j>0){
+    const b=best[j][1]; if(b===null) break;
+    if(b===-1){ j--; continue; }
+    if(punct[j-1].p && b===j-1){ out.push({kind:'p', sym:punct[j-1].tall?'！':'，', xa:runs[j-1][0], xb:runs[j-1][1]}); j--; continue; }
+    const c=cand[b+'_'+(j-1)]; out.push({kind:'c', idx:c.k, score:c.s, v:c.v, xa:c.xa, xb:c.xb}); j=b;
+  }
+  return out.reverse();
+}
+function loadImg(f){
+  return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(f); });
+}
+async function readImage(f){
+  $('iOut').hidden=true; $('iLegend').hidden=true; $('iLines').innerHTML=''; iLines=[];
+  iMsg('画像を準備しています…'); await sleep0();
+  const im=await loadImg(f); URL.revokeObjectURL(im.src);
+  const sc=Math.max(0.3,Math.min(3,1800/Math.max(im.naturalWidth,im.naturalHeight)));
+  const w=Math.round(im.naturalWidth*sc), h=Math.round(im.naturalHeight*sc);
+  icv=document.createElement('canvas'); icv.width=w; icv.height=h;
+  const c=icv.getContext('2d',{willReadFrequently:true});
+  c.imageSmoothingQuality='high'; c.fillStyle='#fff'; c.fillRect(0,0,w,h); c.drawImage(im,0,0,w,h);
+  const pv=$('iPrev'); pv.width=w; pv.height=h; pv.hidden=false; pv.getContext('2d').drawImage(icv,0,0);
+  const px=c.getImageData(0,0,w,h).data, g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++) g[i]=0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2];
+  iMsg('文字を探しています…'); await sleep0();
+  const ink=binarize(g,w,h,sc);
+  const rowF=new Uint8Array(h);
+  for(let y=0;y<h;y++){ const o=y*w; for(let x=0;x<w;x++) if(ink[o+x]){ rowF[y]=1; break; } }
+  let rows=findRuns(rowF,h,Math.max(3,Math.round(10*sc/3)));
+  if(!rows.length){ iMsg('文字が見つかりませんでした。明るい場所で、文字を大きく撮り直してください。'); return; }
+  const hs=rows.map(r=>r[1]-r[0]).sort((a,b)=>a-b), med=hs[hs.length>>1];
+  rows=rows.filter(r=>r[1]-r[0]>=0.3*med);
+  for(let li=0;li<rows.length;li++){
+    iMsg((li+1)+' / '+rows.length+' 行目を読み取っています…'); await sleep0();
+    const [y0,y1]=rows[li], items=readLine(ink,w,y0,y1,sc);
+    if(items.length) iLines.push({y0,y1,items});
+  }
+  const n=iLines.reduce((s,L)=>s+L.items.filter(i=>i.kind==='c').length,0);
+  iMsg(n?(n+'字を読み取りました。黄色い枠の字は自信が低いので、タップして確認してください。'):'文字を読み取れませんでした。撮り直してみてください。');
+  renderLines();
+}
+function cropTo(cv,L,it,hCss){
+  cv.height=hCss*2; cv.width=Math.min(200,Math.max(16,Math.round(cv.height*(it.xb-it.xa)/(L.y1-L.y0))));
+  cv.style.height=hCss+'px';
+  cv.getContext('2d').drawImage(icv,it.xa,L.y0,it.xb-it.xa,L.y1-L.y0,0,0,cv.width,cv.height);
+}
+function renderLines(){
+  const box=$('iLines'); box.innerHTML=''; $('iLegend').hidden=!iLines.length;
+  iLines.forEach((L,li)=>{
+    const row=document.createElement('div'); row.className='iline';
+    L.items.forEach((it,ci)=>{
+      const d=document.createElement('div'); d.dataset.l=li; d.dataset.c=ci;
+      if(it.kind==='p'){ d.className='ichip pu'; d.innerHTML='<div class="g">'+esc(it.sym)+'</div>'; }
+      else{
+        d.className='ichip'+(!it.fixed&&it.score<WARN?' warn':'');
+        const cr=document.createElement('canvas'); cropTo(cr,L,it,40); d.appendChild(cr);
+        const e=entries[it.idx]; d.insertAdjacentHTML('beforeend','<div class="g">'+e.ch+'</div><div class="p">'+pyHtml(e)+'</div>');
+      }
+      row.appendChild(d);
+    });
+    box.appendChild(row);
+  });
+  renderOut();
+}
+function renderOut(){
+  const yi=[], pyH=[], pyT=[];
+  for(const L of iLines){
+    let a='', b='', t='', need=false;
+    for(const it of L.items){
+      if(it.kind==='p'){ a+=it.sym; b+=esc(it.sym); t+=it.sym; need=false; }
+      else{ const e=entries[it.idx]; if(need){ b+=' '; t+=' '; } a+=e.ch; b+=pyHtml(e); t+=e.py||''; need=true; }
+    }
+    yi.push(a); pyH.push(b); pyT.push(t);
+  }
+  renderOut.txt={yi:yi.join('\n'), py:pyT.join('\n')};
+  $('oYi').textContent=renderOut.txt.yi; $('oPy').innerHTML=pyH.join('<br>'); $('iOut').hidden=!yi.length;
+}
+const copyText=(t,m)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(m),()=>toast('コピーできませんでした'));
+$('cpYi').onclick=()=>copyText(renderOut.txt.yi,'彝文字をコピーしました');
+$('cpPy').onclick=()=>copyText(renderOut.txt.py,'ピン音をコピーしました');
+
+/* 字をタップして選び直す */
+$('iLines').addEventListener('click',e=>{
+  const d=e.target.closest('.ichip'); if(!d) return;
+  openPick(+d.dataset.l,+d.dataset.c);
+});
+function openPick(li,ci){
+  const L=iLines[li], it=L.items[ci]; pick={li,ci};
+  cropTo($('pkCrop'),L,it,64);
+  const box=$('pkList'); box.innerHTML='';
+  if(it.kind==='p'){
+    for(const s of ['，','、','。','！','？','・']){
+      const b=document.createElement('button'); b.type='button'; b.className='cand sym'+(s===it.sym?' cur':''); b.dataset.sym=s; b.innerHTML='<div class="g">'+s+'</div>'; box.appendChild(b);
+    }
+  }else{
+    const sc=scoreVec(it.v), idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,24);
+    for(const i of idx){
+      const b=document.createElement('button'); b.type='button'; b.className='cand'+(i===it.idx?' cur':''); b.dataset.i=i;
+      b.innerHTML='<div class="g">'+entries[i].ch+'</div><div class="p">'+pyHtml(entries[i])+'</div>'; box.appendChild(b);
+    }
+  }
+  $('pickSheet').classList.add('on');
+}
+$('pkList').addEventListener('click',e=>{
+  const b=e.target.closest('.cand'); if(!b||!pick) return;
+  const it=iLines[pick.li].items[pick.ci];
+  if(b.dataset.sym) it.sym=b.dataset.sym; else { it.idx=+b.dataset.i; it.fixed=true; }
+  $('pickSheet').classList.remove('on'); renderLines();
+});
+$('pkDel').onclick=()=>{
+  if(!pick) return; iLines[pick.li].items.splice(pick.ci,1);
+  if(!iLines[pick.li].items.length) iLines.splice(pick.li,1);
+  $('pickSheet').classList.remove('on'); renderLines();
+};
+$('pkClose').onclick=$('pickSheet').querySelector('.bd').onclick=()=>$('pickSheet').classList.remove('on');
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(!refs.length){ iMsg('対応表がまだ読み込まれていません。'); return; }
+  try{ await readImage(f); }catch(err){ console.error(err); iMsg('画像を読み取れませんでした。'); }
+});
 
 /* ---------- 手動ファイル選択（自動読み込みできない場合） ---------- */
 $('pick').addEventListener('change',async e=>{
