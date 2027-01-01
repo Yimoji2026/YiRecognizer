@@ -40,6 +40,25 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
 .card .s{font-size:11px;color:var(--mute);margin-top:1px}
 .card .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
 .card.empty{opacity:.45}
+/* 使用頻度の背景色: 高=薄い赤 / 中=黄色 / 低=黒 */
+.f-h{background:#fbd9d6!important}
+.f-m{background:#fff2a8!important}
+.f-l{background:#1c1c1c!important;color:#fff!important}
+.f-l .s{color:#b8bcc4!important}
+#info{background:none;border:0;color:#fff;opacity:.55;font-size:15px;padding:2px 4px;margin-left:6px;font-family:inherit}
+#infoSheet{position:fixed;inset:0;display:none;z-index:10}
+#infoSheet.on{display:block}
+#infoSheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#infoSheet .panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:80vh;overflow-y:auto;font-size:13px;line-height:1.65;animation:up .18s ease-out}
+#infoSheet h3{font-size:12px;color:var(--red);letter-spacing:.08em;margin:14px 0 4px}
+#infoSheet h3:first-child{margin-top:0}
+#infoSheet p,#infoSheet ul{margin:0}
+#infoSheet ul{padding-left:1.2em}
+#infoSheet .lg{display:flex;gap:6px;margin:6px 0}
+#infoSheet .lg span{flex:1;text-align:center;padding:5px 0;border:1px solid var(--line);border-radius:6px;font-size:12px}
+#infoSheet .small{color:var(--mute);font-size:12px}
+#infoSheet .act{display:flex;margin-top:14px}
+#infoSheet .act button{flex:1;font:inherit;font-size:14px;padding:11px 0;border:1px solid var(--line);background:#fff;border-radius:8px}
 #msg{margin:0;padding:3px 14px 0;font-size:12px;color:var(--mute)}
 #msg:empty{display:none}
 #setup{display:none;padding:16px;font-size:14px;line-height:1.7}
@@ -110,7 +129,7 @@ body.img #pad,body.img .tools,body.img #msg,body.img #results,body.img #word{dis
 </style>
 </head>
 <body>
-<header><h1>彝文字</h1><nav id="tabs"><button id="tHand" class="on" type="button">手書き</button><button id="tImg" type="button">画像</button></nav><span id="status">準備中…</span></header>
+<header><h1>彝文字</h1><nav id="tabs"><button id="tHand" class="on" type="button">手書き</button><button id="tImg" type="button">画像</button></nav><span id="status">準備中…</span><button id="info" type="button" aria-label="データについて">ⓘ</button></header>
 <div id="setup">
   <b>対応表データが見つかりません。</b><br>
   このフォルダに <code>table.csv</code>（または <code>table.tsv</code> / <code>table.json</code> / <code>table.txt</code>）を置くか、下のボタンで選んでください。彝文字のフォントファイル（<code>yi.ttf</code> など）も一緒に選べます。
@@ -153,6 +172,21 @@ body.img #pad,body.img .tools,body.img #msg,body.img #results,body.img #word{dis
   <p class="none" id="shNone">意味・単語は未登録です。table.csv に「meaning」「words」列を追加すると表示されます。</p>
   <div class="act"><button id="shCopy" type="button">文字をコピー</button><button id="shClose" type="button">閉じる</button></div>
 </div></div>
+<div id="infoSheet"><div class="bd"></div><div class="panel">
+  <h3>使用頻度の色</h3>
+  <div class="lg"><span class="f-h">高</span><span class="f-m">中</span><span class="f-l">低</span></div>
+  <p>候補カードの背景色は、彝文字の文章での使われやすさを表します。</p>
+  <ul><li><b>高（薄い赤）</b>：よく使う。上位100字。文章の文字のおよそ56%。</li>
+  <li><b>中（黄色）</b>：まあまあ使う。次の415字。ここまでで累積およそ95%。</li>
+  <li><b>低（黒）</b>：あまり使わない。残り650字（資料に出てこなかった88字を含む）。</li></ul>
+  <h3>データソース</h3>
+  <ul><li>書籍『涼山彝文資料選訳（2）』（印刷された標準彝文字。画像から読み取り。約1万字）</li>
+  <li>彝族のニュースサイト yi.yizuren.com（2027年1月1日に取得した約28万字。栏目は文芸・文化・ニュース・専題・写真）</li></ul>
+  <h3>集計のしかた</h3>
+  <p>ソースごとに出現回数を数え、割合にしてから重みをつけて平均しました（文芸35%、文化35%、書籍15%、ニュース・専題・写真15%）。割合の大きい順に並べ、上位100字を高、累積95%までを中、それ以外を低としています。</p>
+  <p class="small" style="margin-top:6px">詩や物語、文化の解説が中心の資料なので、日常会話や新聞の頻度とは違う場合があります。詳細な数値は freq.csv にあります。</p>
+  <div class="act"><button id="infoClose" type="button">閉じる</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -163,7 +197,17 @@ const FONT_FILES  = ['yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.
 const YI = /[\uA000-\uA4CF]/;
 const N = 48, PAD = 5;                 // 比較用グリッド / 余白
 const TOP = 4;
-const VERSION = 'v11';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const FREQ = new Map();   // 字 → 使用頻度クラス（高/中/低）。freq.csv から読む
+const fcls = ch => ({'高':' f-h','中':' f-m','低':' f-l'})[FREQ.get(ch)] || '';
+async function loadFreq(){
+  try{
+    const r = await fetchOk('freq.csv'); if(!r) return;
+    const L = (await r.text()).replace(/^\uFEFF/,'').split(/\r?\n/); const h = L.shift().split(',');
+    const ci = h.indexOf('Yi letter'), cc = h.indexOf('class'); if(ci<0||cc<0) return;
+    for(const l of L){ const a = l.split(','); if(a[ci]) FREQ.set(a[ci], a[cc]); }
+  }catch(_){}
+}
+const VERSION = 'v12';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
 const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
 
 const $ = id => document.getElementById(id);
@@ -434,7 +478,7 @@ function recognize(){
   const idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,TOP);
   $('results').innerHTML=idx.map((i,n)=>{
     const pct=Math.max(0,Math.min(100,Math.round((sc[i]-mean)/(1-mean)*100)));   // 全候補の平均を0%、完全一致を100%とする
-    return `<div class="card${n===0?' top':''}" data-i="${i}"><div class="g">${entries[i].ch}</div><div class="p">${pyHtml(entries[i])}</div><div class="s">${pct}%</div><div class="bar" style="width:${Math.min(100,pct)}%"></div></div>`;
+    return `<div class="card${n===0?' top':''}${fcls(entries[i].ch)}" data-i="${i}"><div class="g">${entries[i].ch}</div><div class="p">${pyHtml(entries[i])}</div><div class="s">${pct}%</div><div class="bar" style="width:${Math.min(100,pct)}%"></div></div>`;
   }).join('');
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -474,7 +518,7 @@ $('more').onclick=()=>{
   const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,128,128); x.drawImage(off,0,0,128,128);
   const box=$('pkList'); box.innerHTML='';
   for(const i of [...lastSc.keys()].sort((a,b)=>lastSc[b]-lastSc[a]).slice(0,24)){
-    const b=document.createElement('button'); b.type='button'; b.className='cand'; b.dataset.i=i;
+    const b=document.createElement('button'); b.type='button'; b.className='cand'+fcls(entries[i].ch); b.dataset.i=i;
     b.innerHTML='<div class="g">'+entries[i].ch+'</div><div class="p">'+pyHtml(entries[i])+'</div>'; box.appendChild(b);
   }
   $('pkDel').hidden=true; $('smClear').hidden=false; $('smClear').textContent='覚えた筆跡を消す（'+samples.length+'件）';
@@ -508,6 +552,8 @@ function openSheet(e){
 $('shClose').onclick=$('sheet').querySelector('.bd').onclick=()=>$('sheet').classList.remove('on');
 $('shCopy').onclick=()=>{ const c=$('sheet').dataset.ch;
   (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('コピーしました '+c),()=>toast(c)); };
+$('info').onclick=()=>$('infoSheet').classList.add('on');
+$('infoClose').onclick=$('infoSheet').querySelector('.bd').onclick=()=>$('infoSheet').classList.remove('on');
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1400); }
 
 /* ---------- 画像から読む（印刷された文章） ---------- */
@@ -726,7 +772,7 @@ function openPick(li,ci){
   }else{
     const sc=scoreVec(it.v), idx=[...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,24);
     for(const i of idx){
-      const b=document.createElement('button'); b.type='button'; b.className='cand'+(i===it.idx?' cur':''); b.dataset.i=i;
+      const b=document.createElement('button'); b.type='button'; b.className='cand'+(i===it.idx?' cur':'')+fcls(entries[i].ch); b.dataset.i=i;
       b.innerHTML='<div class="g">'+entries[i].ch+'</div><div class="p">'+pyHtml(entries[i])+'</div>'; box.appendChild(b);
     }
   }
@@ -772,6 +818,7 @@ if('serviceWorker' in navigator){
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // ブラウザに保存データを消されにくくする要求
 (async()=>{
   const t = await autoLoad();
+  await loadFreq();
   if(t) build(t); else { $('status').textContent='対応表なし'; $('setup').style.display='block'; fit(); }
 })();
 </script>

@@ -1,7 +1,7 @@
 // 完全オフライン用 Service Worker。データ/フォントを差し替えたら CACHE の番号を上げてください。
-const CACHE = 'yi-recognizer-v11';
+const CACHE = 'yi-recognizer-v12';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-const OPTIONAL = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json',
+const OPTIONAL = ['table.csv','table.tsv','table.json','table.txt','data.csv','data.json','freq.csv',
                   'yi.woff2','yi.ttf','yi.otf','font.woff2','font.ttf','font.otf'];
 
 self.addEventListener('install', e => {
@@ -31,7 +31,7 @@ self.addEventListener('activate', e => {
 });
 
 // 対応表は「通信できれば常に最新を取得、できなければ保存済みを使う」。差し替えるだけで更新される。
-const DATA = /\/(table\.(csv|tsv|json|txt)|data\.(csv|json))$/;
+const DATA = /\/(table\.(csv|tsv|json|txt)|data\.(csv|json)|freq\.csv)$/;
 const WAIT_MS = 3000;   // 通信が遅いとき（海外など）は、これだけ待って保存済みに切り替える
 
 self.addEventListener('fetch', e => {
