@@ -45,10 +45,6 @@ header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.04em}
 .f-m{background:#fff27a!important}
 .f-l{background:#1c1c1c!important;color:#fff!important}
 .f-l .s{color:#b8bcc4!important}
-/* 色だけに頼らないよう、隅に小さく 高/中/低 を付ける（色覚の違いへの配慮） */
-.card.f-h::before,.chip.f-h::before,.cand.f-h::before,.card.f-m::before,.chip.f-m::before,.cand.f-m::before,.card.f-l::before,.chip.f-l::before,.cand.f-l::before{position:absolute;top:1px;left:3px;font-size:9px;line-height:1;font-weight:700;opacity:.65}
-.chip,.cand{position:relative}
-.f-h::before{content:'高'}.f-m::before{content:'中'}.f-l::before{content:'低'}
 #freqLegend{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 10px 8px;font-size:12px;color:var(--mute)}
 #freqLegend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.25);vertical-align:-1px;margin-right:3px;font-style:normal}
 #info{background:none;border:0;color:#fff;opacity:.55;font-size:15px;padding:2px 4px;margin-left:6px;font-family:inherit}
@@ -182,7 +178,7 @@ body.img #pad,body.img .tools,body.img #msg,body.img #results,body.img #word,bod
 <div id="infoSheet"><div class="bd"></div><div class="panel">
   <h3>使用頻度の色</h3>
   <div class="lg"><span class="f-h">高</span><span class="f-m">中</span><span class="f-l">低</span></div>
-  <p>候補カードの背景色は、彝文字の文章での使われやすさを表します。色の見分けにくい方のために、明るさに差をつけ、カードの隅に小さく「高・中・低」も付けています。</p>
+  <p>候補カードの背景色は、彝文字の文章での使われやすさを表します。色の見分けにくい方のために、赤と黄色は明るさに差をつけています。</p>
   <ul><li><b>高（薄い赤）</b>：よく使う。上位100字。文章の文字のおよそ56%。</li>
   <li><b>中（黄色）</b>：まあまあ使う。次の415字。ここまでで累積およそ95%。</li>
   <li><b>低（黒）</b>：あまり使わない。残り650字（資料に出てこなかった88字を含む）。</li></ul>
@@ -214,7 +210,7 @@ async function loadFreq(){
     for(const l of L){ const a = l.split(','); if(a[ci]) FREQ.set(a[ci], a[cc]); }
   }catch(_){}
 }
-const VERSION = 'v14';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
+const VERSION = 'v15';   // sw.js の CACHE の番号と合わせて上げると、どの版が入っているか画面で確認できる
 const FONT_CSS = '"YiFont","Noto Sans Yi","Nuosu SIL","Microsoft Yi Baiti","Yi Baiti",sans-serif';
 
 const $ = id => document.getElementById(id);
